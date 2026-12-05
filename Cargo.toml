@@ -37,9 +37,9 @@ dirs = "7.0.0"
 serde = { version = "1.0.229", features = ["derive"] }
 toml = "1.2.3"
 notify = "9.0.0"
-ureq = { version = "3.5.2", default-features = false, features = ["rustls", "json"] }
+ureq = { version = "3.6.0", default-features = false, features = ["rustls", "json"] }
 semver = "1.0.28"
-jiff = "1.0.3"
+jiff = "1.1.0"
 
 # Errors and diagnostics
 anyhow = "1.0.105"
