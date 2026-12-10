@@ -56,6 +56,10 @@ ggt [PATH] [--icons auto|nerd|unicode]
 
 `PATH` is any folder inside the repository (the current folder by default). `--icons` wins over the variable and the config file.
 
+## Theme
+
+With `theme = "auto"` (the default), git-graph-tui asks the terminal for its background color when it starts and picks matching colors: a light theme on a light background, a dark one otherwise. If the terminal doesn't answer (some multiplexers, or a pipe), it reads `$COLORFGBG` and falls back to dark. Set `theme = "light"` or `theme = "dark"` to choose one yourself. Starting may take up to a second longer on a terminal that never answers.
+
 ## Icons
 
 With `auto` (the default), git-graph-tui uses VS Code's icons (Codicons) in Ghostty, WezTerm and Kitty, which ship the Nerd Font symbols (also inside tmux or herdr), and whenever it finds a Nerd Font installed. With none, it draws plain Unicode symbols (`[↻]` Refresh, `[⇣]` Fetch, `[...]` menu).
