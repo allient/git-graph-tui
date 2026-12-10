@@ -560,3 +560,33 @@ fn check_for_updates_in_the_repository_menu_asks_for_a_check() {
     assert!(h.state.update_requested, "the main loop looks again now");
     assert_eq!(h.state.message.as_deref(), Some("Checking for updates…"));
 }
+
+#[test]
+fn push_force_asks_first_then_rewrites_the_remote() {
+    let repo = FixtureRepo::sample();
+    // Rewrite main so a plain push would be refused.
+    repo.git(&["commit", "--quiet", "--amend", "--message", "Rewritten tip"]);
+    let mut h = open(&repo);
+    repo_submenu_entry(&mut h, "Pull, Push", "Push (Force)");
+    let Some(Dialog::Confirm { view, .. }) = &h.state.dialog else {
+        panic!("a force push is confirmed: {:?}", h.state.dialog);
+    };
+    assert_eq!(view.confirmation().title, "Force Push");
+    // Cancel first: nothing is pushed.
+    let before = repo.git(&["ls-remote", "origin", "refs/heads/main"]);
+    press(&mut h, KeyCode::Enter);
+    assert!(h.state.dialog.is_none());
+    assert_eq!(
+        repo.git(&["ls-remote", "origin", "refs/heads/main"]),
+        before
+    );
+
+    repo_submenu_entry(&mut h, "Pull, Push", "Push (Force)");
+    accept_dialogs(&mut h);
+    assert_eq!(
+        repo.git(&["ls-remote", "origin", "refs/heads/main"])
+            .split_whitespace()
+            .next(),
+        Some(repo.git(&["rev-parse", "main"]).as_str())
+    );
+}

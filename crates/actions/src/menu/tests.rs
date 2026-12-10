@@ -880,12 +880,17 @@ fn pull_push_submenu_matches_vs_code() {
             "Pull from...",
             "---",
             "Push",
+            "Push (Force)",
             "Push to...",
             "---",
             "Fetch",
             "Fetch (Prune)",
             "Fetch From All Remotes",
         ]
+    );
+    assert_eq!(
+        action(sub, "Push (Force)"),
+        &Action::Repo(RepoAction::PushForce)
     );
     assert_eq!(action(sub, "Sync"), &Action::Repo(RepoAction::Sync));
     assert_eq!(

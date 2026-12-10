@@ -779,6 +779,7 @@ fn pull_push_submenu(ctx: &MenuContext) -> Vec<Option<MenuItem>> {
             ),
             Some(MenuItem::Separator),
             entry("Push", repo(RepoAction::Push)),
+            entry("Push (Force)", repo(RepoAction::PushForce)),
             entry(
                 "Push to...",
                 Action::PushBranch {

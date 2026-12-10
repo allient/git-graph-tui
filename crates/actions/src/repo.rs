@@ -84,6 +84,9 @@ pub enum RepoAction {
     },
     /// `git push` to the upstream, as configured.
     Push,
+    /// `git push --force-with-lease`: like `Push`, but may overwrite commits
+    /// on the remote branch, unless it changed since the last fetch.
+    PushForce,
     /// Deletes `branch` on `remote` (`git push --delete`).
     DeleteRemoteBranch {
         remote: String,
@@ -144,6 +147,7 @@ impl RepoAction {
                 vec![network(strings(&["pull", "--", remote, branch]))]
             }
             Self::Push => vec![network(strings(&["push"]))],
+            Self::PushForce => vec![network(strings(&["push", "--force-with-lease"]))],
             Self::DeleteRemoteBranch { remote, branch } => {
                 let refspec = format!("refs/heads/{branch}");
                 vec![network(strings(&[
@@ -199,7 +203,10 @@ impl RepoAction {
     pub fn is_destructive(&self) -> bool {
         matches!(
             self,
-            Self::RemoveRemote { .. } | Self::DeleteRemoteBranch { .. } | Self::DropAllStashes
+            Self::RemoveRemote { .. }
+                | Self::DeleteRemoteBranch { .. }
+                | Self::DropAllStashes
+                | Self::PushForce
         )
     }
 
@@ -210,6 +217,13 @@ impl RepoAction {
                 "Drop All Stashes",
                 "Drop EVERY stash? Their changes are deleted (git stash clear).".to_owned(),
                 "Drop All",
+            ));
+        }
+        if let Self::PushForce = self {
+            return Some(Confirmation::new(
+                "Force Push",
+                "Force push the current branch to its upstream? Commits on the remote branch that aren't in your branch will be overwritten. The push is refused if the remote branch changed since your last fetch (--force-with-lease).".to_owned(),
+                "Force Push",
             ));
         }
         if let Self::DeleteRemoteBranch { remote, branch } = self {

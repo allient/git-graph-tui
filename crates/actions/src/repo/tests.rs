@@ -287,3 +287,20 @@ fn clone_names_the_folder_after_the_repository() {
     assert_eq!(dest("../local").as_deref(), Some("/w/local"));
     assert_eq!(dest(""), None);
 }
+
+#[test]
+fn force_push_uses_the_lease_and_asks_first() {
+    let action = RepoAction::PushForce;
+    assert_eq!(
+        commands(&action),
+        [network(&["push", "--force-with-lease"])]
+    );
+    assert!(action.is_destructive());
+    assert!(action.inputs().is_empty(), "{action:?}");
+    let confirmation = action.confirmation().expect("a force push is confirmed");
+    assert_eq!(confirmation.title, "Force Push");
+    assert!(confirmation.message.contains("--force-with-lease"));
+    // The plain push is untouched: no force, no question.
+    assert_eq!(commands(&RepoAction::Push), [network(&["push"])]);
+    assert!(!RepoAction::Push.is_destructive());
+}

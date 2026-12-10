@@ -302,6 +302,54 @@ fn push_sets_upstream_and_force_with_lease_rewrites_the_remote() {
     );
 }
 
+#[test]
+fn force_push_rewrites_the_upstream_but_not_commits_it_has_not_seen() {
+    let (repo, _) = diverged();
+    repo.add_origin();
+    ok(
+        &repo,
+        &Action::PushBranch {
+            branch: "topic".into(),
+            remote: "origin".into(),
+            set_upstream: true,
+            force_with_lease: false,
+        },
+    );
+    repo.checkout("topic");
+    repo.git(&[
+        "commit",
+        "--quiet",
+        "--amend",
+        "--message",
+        "Topic, amended",
+    ]);
+
+    // The plain push is refused; the force push rewrites the remote.
+    assert_eq!(
+        run(&repo, &Action::Repo(RepoAction::Push)),
+        Err(Failure::NonFastForward)
+    );
+    ok(&repo, &Action::Repo(RepoAction::PushForce));
+    assert_eq!(
+        remote_tip(&repo, "topic"),
+        repo.git(&["rev-parse", "topic"])
+    );
+
+    // Someone else pushes to topic and we haven't fetched it: the lease holds.
+    let ours = repo.git(&["rev-parse", "topic"]);
+    let theirs = repo.git(&["commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "Theirs"]);
+    repo.git(&[
+        "push",
+        "--quiet",
+        "origin",
+        &format!("{theirs}:refs/heads/topic"),
+    ]);
+    repo.git(&["update-ref", "refs/remotes/origin/topic", &ours]);
+    repo.git(&["commit", "--quiet", "--amend", "--message", "Topic, again"]);
+    assert!(run(&repo, &Action::Repo(RepoAction::PushForce)).is_err());
+    assert_eq!(remote_tip(&repo, "topic"), theirs);
+}
+
 fn remote_tip(repo: &FixtureRepo, branch: &str) -> String {
     let line = repo.git(&["ls-remote", "origin", &format!("refs/heads/{branch}")]);
     line.split_whitespace().next().unwrap().to_owned()
