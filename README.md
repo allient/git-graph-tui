@@ -31,7 +31,8 @@ Terminal git tools make you choose. Some draw a beautiful graph but are read-onl
 - **Power tools.** Interactive rebase, conflict banner with continue and abort, reflog recovery, worktrees, compare commits.
 - **Safe.** Every destructive action asks first and says exactly what will happen.
 - **Fast and simple.** Loads history in pages and never blocks the UI. Its only external runtime dependency is `git`.
-- **Update notices.** A quiet background check lets you know when a new stable release is available.
+- **Light and dark.** Matches your terminal's background on its own, or set `theme = "light"` or `"dark"`.
+- **Update notices.** A quiet background check lets you know when a new stable release is available, and the notice can upgrade ggt for you or copy the command.
 
 | Context menus | Commit details |
 | --- | --- |

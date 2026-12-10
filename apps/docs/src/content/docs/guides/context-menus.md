@@ -31,6 +31,12 @@ Entries that don't apply are grayed out. For example, Cherry Pick is off for a c
 
 With `m` on a row that has badges, each branch, remote branch and tag on it gets its own submenu (`Branch main ▸`) above the commit's entries.
 
+## Repository menu
+
+Press `m` in the Source Control pane, or click its `…` button, for the repository menu: view and sort, **Pull**, **Push**, **Fetch**, **Clone**, **Checkout to...**, and submenus for commits, changes, branches, remotes, stashes and tags, plus the git output, the reflog and worktrees.
+
+The **Pull, Push** submenu has Sync, Pull, Pull (Rebase), Pull from..., Push, **Push (Force)**, Push to... and the fetch variants. **Push (Force)** runs `git push --force-with-lease` to the branch's upstream. It asks first (Cancel is selected) and git refuses it when the remote branch has commits you haven't fetched, so it can't silently overwrite someone else's work.
+
 ## Tags and stashes
 
 - **Tag menu:** view details, delete the tag (locally or on a remote), create an archive, copy its name.

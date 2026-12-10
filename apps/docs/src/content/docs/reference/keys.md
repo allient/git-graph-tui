@@ -16,6 +16,7 @@ description: Every keyboard shortcut and mouse action.
 | `Tab` | Move to the toolbar (branch filter, remote branches, refresh, fetch) |
 | `c` | Move to the Source Control pane |
 | `r` | Refresh |
+| `U` | Update details when a new release is available (upgrade, copy the command, release notes, skip), or check for updates |
 | `C` / `A` | Continue or abort a merge, rebase, cherry-pick or revert stopped on a conflict |
 | Drag `│` | Resize the Source Control pane or a graph column |
 | Right click the column header | Show or hide the Date, Author and Commit columns |

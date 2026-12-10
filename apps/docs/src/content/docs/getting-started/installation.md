@@ -39,6 +39,16 @@ cd git-graph-tui
 cargo install --path crates/app
 ```
 
+## Updating
+
+When a new stable release is out, a notice appears in the status bar. Select it, or press `U`, to open the update panel. It knows how ggt was installed and offers:
+
+- **Upgrade now** (`u`): runs the upgrade in your terminal (`brew upgrade allient/tap/git-graph-tui` for Homebrew, or the install script again), then waits for `Enter`. Restart ggt to use the new version.
+- **Copy command** (`c`): copies the upgrade command, for you to run where you like.
+- **Release notes** (`o`) and **Skip this version** (`d`).
+
+On Windows the panel only offers the copy button: quit ggt first, since a running `ggt.exe` can't be replaced. For a build from source or a manual download, it points to the release page. Nothing is installed unless you press Upgrade. Turn the checks off with `[updates] check = false` in the [config file](/reference/configuration/).
+
 ## Check it works
 
 ```sh
