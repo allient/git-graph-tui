@@ -1,5 +1,6 @@
 ---
 source: crates/app/src/view.rs
+assertion_line: 353
 expression: "popup.replace(env!(\"CARGO_PKG_VERSION\"), \"<VERSION>\")"
 ---
 ┌ Update available · esc closes ───────────────────────────────────────┐
@@ -8,6 +9,7 @@ expression: "popup.replace(env!(\"CARGO_PKG_VERSION\"), \"<VERSION>\")"
 │Installed with Homebrew. Upgrade with:                                │
 │  brew upgrade allient/tap/git-graph-tui                              │
 │                                                                      │
-│[ Upgrade now (u) ] [ Copy command (c) ] [ Release notes (o) ]        │
-│[ Skip this version (d) ]                                             │
+│         Upgrade now (u)                     Copy command (c)         │
+│                                                                      │
+│        Release notes (o)                 Skip this version (d)       │
 └──────────────────────────────────────────────────────────────────────┘
