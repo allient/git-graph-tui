@@ -397,5 +397,153 @@ fn reset_mode_is_picked_from_a_dropdown_list() {
     app.wait_for("hard  ▾");
     app.press("Escape");
     app.wait_gone("hard  ▾");
-    assert_eq!(repo.git(&["log", "-1", "--format=%s"]), "second commit", "nothing reset");
+    assert_eq!(
+        repo.git(&["log", "-1", "--format=%s"]),
+        "second commit",
+        "nothing reset"
+    );
+}
+
+// Issue #88: using the app without a mouse, and the Source Control pane.
+
+impl App {
+    /// Sends `count` mouse wheel notches at the cell where `text` starts.
+    fn wheel_on(&self, text: &str, down: bool, count: usize) {
+        self.wait_for(text);
+        let at = self
+            .session
+            .get_by_text(text)
+            .first()
+            .location()
+            .expect("wheel target")
+            .start;
+        let code = if down { 65 } else { 64 };
+        // SGR mouse report, 1-based: wheel down is 65, up is 64.
+        let notch = format!("\x1b[<{code};{};{}M", u32::from(at.column) + 1, at.row + 1);
+        self.type_text(&notch.repeat(count));
+    }
+}
+
+#[test]
+fn escape_on_the_graph_does_not_quit() {
+    let repo = Repo::new();
+    let app = App::launch(&repo);
+    app.press("Escape");
+    app.press("Escape");
+    app.wait_for("Press q to quit.");
+    app.wait_for("first commit");
+}
+
+#[test]
+fn s_goes_to_the_file_list_and_stages_from_the_keyboard() {
+    let repo = Repo::new();
+    std::fs::write(repo.path().join("k1.txt"), "one\n").expect("write");
+    std::fs::write(repo.path().join("k2.txt"), "two\n").expect("write");
+    let app = App::launch(&repo);
+    app.wait_for("Uncommitted Changes (2)");
+    let staged = || repo.git(&["diff", "--cached", "--name-only"]);
+    app.press("s");
+    app.press("j");
+    app.press("s");
+    wait_until("k2.txt staged", || staged() == "k2.txt");
+    // Like a user, act once the list on screen shows the change.
+    app.wait_for("Staged Changes");
+    // The selection moved to the next unstaged file: `s` stages it too.
+    app.press("s");
+    wait_until("both staged", || staged() == "k1.txt\nk2.txt");
+    app.wait_gone("▾ Changes");
+    // Nothing left unstaged: the selection is on a staged file, `u` unstages it.
+    app.press("u");
+    wait_until("one unstaged", || staged().lines().count() == 1);
+}
+
+/// Polls `check` (git state the app changes in the background) for a while.
+fn wait_until(what: &str, check: impl Fn() -> bool) {
+    let start = std::time::Instant::now();
+    while !check() {
+        assert!(
+            start.elapsed() < std::time::Duration::from_millis(WAIT_MS),
+            "timed out waiting for {what}"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+}
+
+#[test]
+fn s_with_no_changes_says_so_and_types_nothing() {
+    let repo = Repo::new();
+    let app = App::launch(&repo);
+    app.press("s");
+    app.wait_for("Nothing to stage: no files have changed.");
+    app.press("s");
+    app.press("j");
+    // Keys still go to the graph: `c` then Enter would commit "ss j"-like
+    // text if they had been typed into the message box.
+    let screen = app.screen();
+    assert!(!screen.contains("sj"), "{screen}");
+}
+
+#[test]
+fn clicking_another_file_switches_the_open_diff() {
+    let repo = Repo::new();
+    std::fs::write(repo.path().join("file01.txt"), "first file\n").expect("write");
+    std::fs::write(repo.path().join("file05.txt"), "fifth file\n").expect("write");
+    let app = App::launch(&repo);
+    app.click("file01.txt", MouseButton::Left);
+    app.wait_for("file01.txt (working tree)");
+    app.wait_for("+first file");
+    app.click("file05.txt", MouseButton::Left);
+    app.wait_for("file05.txt (working tree)");
+    app.wait_for("+fifth file");
+    app.wait_gone("+first file");
+}
+
+#[test]
+fn the_wheel_scrolls_the_source_control_file_list() {
+    let repo = Repo::new();
+    for i in 1..=40 {
+        std::fs::write(repo.path().join(format!("w{i:02}.txt")), "x\n").expect("write");
+    }
+    let app = App::launch(&repo);
+    app.wait_for("w01.txt");
+    assert!(!app.screen().contains("w40.txt"), "starts at the top");
+    app.wheel_on("w01.txt", true, 10);
+    app.wait_for("w40.txt");
+    app.wait_gone("w01.txt");
+    // The background `git status` (every few seconds) must not scroll it back.
+    std::thread::sleep(std::time::Duration::from_secs(4));
+    assert!(app.screen().contains("w40.txt"), "{}", app.screen());
+    app.wheel_on("w40.txt", false, 10);
+    app.wait_for("w01.txt");
+}
+
+#[test]
+fn a_failed_push_shows_git_s_error_in_a_dialog() {
+    let repo = Repo::new();
+    // A real remote first, so `origin/main` exists and the menu offers
+    // Push Branch; then the remote goes away.
+    let remote = tempfile::tempdir().expect("remote dir");
+    let bare = remote.path().join("origin.git");
+    repo.git(&["init", "-q", "--bare", &bare.to_string_lossy()]);
+    repo.git(&["remote", "add", "origin", &bare.to_string_lossy()]);
+    repo.git(&["push", "-q", "origin", "main"]);
+    let missing = remote.path().join("no-such-remote");
+    repo.git(&["remote", "set-url", "origin", &missing.to_string_lossy()]);
+    let app = App::launch(&repo);
+    // The branch menu of HEAD's row, from the keyboard.
+    app.press("H");
+    app.press("m");
+    app.wait_for("Branch main");
+    app.press("Right");
+    app.click("Push Branch...", MouseButton::Left);
+    app.press("Enter");
+    app.wait_for("Push Branch failed");
+    // git's error (the path wraps, so look for its end) and the pointer to
+    // the full log, below it.
+    app.wait_for("does not appear to be a git repository");
+    app.wait_for("Could not read from remote repository.");
+    app.wait_for("Show Git Output");
+    app.press("Escape");
+    app.wait_gone("Show Git Output");
+    app.wait_for("first commit");
 }
