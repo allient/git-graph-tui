@@ -15,7 +15,7 @@ description: Every keyboard shortcut and mouse action.
 | `/` | Find |
 | `Tab` | Move to the toolbar (branch filter, remote branches, refresh, fetch) |
 | `c` | Move to the Source Control pane |
-| `s` | Move to the Source Control file list, to stage and open files from the keyboard |
+| `s` | Move to the Source Control file list, to stage and open files from the keyboard (with no changed files it only says so) |
 | `r` | Refresh |
 | `U` | Update details when a new release is available (upgrade, copy the command, release notes, skip), or check for updates |
 | `C` / `A` | Continue or abort a merge, rebase, cherry-pick or revert stopped on a conflict |

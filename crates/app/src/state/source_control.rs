@@ -37,8 +37,13 @@ impl AppState {
     /// `s`: gives the keyboard straight to the pane's file list, to stage
     /// and open files without the mouse.
     pub(super) fn focus_source_control_files(&mut self) {
-        if self.take_source_control_focus() {
-            self.source_control.view.focus_files();
+        if self.status.is_clean() {
+            // No list to go to: the message box would take the keys.
+            self.notify(Level::Info, "Nothing to stage: no files have changed.");
+            return;
+        }
+        if self.take_source_control_focus() && !self.source_control.view.focus_files() {
+            self.source_control.focus = false;
         }
     }
 

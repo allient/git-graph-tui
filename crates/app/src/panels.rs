@@ -20,10 +20,15 @@ const INFO_WIDTH: u16 = 72;
 /// The info dialog, centered on `screen`.
 pub fn draw_info(frame: &mut Frame<'_>, screen: Rect, info: &Info, theme: &Theme) {
     let width = INFO_WIDTH.min(screen.width.saturating_sub(2)).max(1);
-    // Wrapped lines can need more rows than lines; leave room for a few.
-    let wanted = u16::try_from(info.lines.len())
-        .unwrap_or(u16::MAX)
-        .saturating_add(4);
+    // Rows once long lines wrap (paths in git errors), plus the borders and
+    // a little room: word wrapping can take a row more than this count.
+    let inner = usize::from(width.saturating_sub(2)).max(1);
+    let rows: usize = info
+        .lines
+        .iter()
+        .map(|l| Span::raw(l.as_str()).width().div_ceil(inner).max(1))
+        .sum();
+    let wanted = u16::try_from(rows).unwrap_or(u16::MAX).saturating_add(4);
     let height = wanted.min(screen.height.saturating_sub(2)).max(1);
     let area = Rect::new(
         screen.x + (screen.width - width) / 2,
