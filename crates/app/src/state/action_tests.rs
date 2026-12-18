@@ -365,6 +365,8 @@ fn fetch_into_local_branch_from_a_remote_badge() {
         message,
         "Fetch into local branch failed: 'develop' has commits that aren't on origin/develop. Turn on Force fetch to overwrite them."
     );
+    assert!(h.state.info.is_some(), "the failure is shown in a dialog");
+    press(&mut h, KeyCode::Esc);
 
     repo.git(&["branch", "--force", "develop", "develop~2"]);
     choose(&mut h, "origin/develop", "Fetch into local branch...");
@@ -378,4 +380,32 @@ fn fetch_into_local_branch_from_a_remote_badge() {
         h.state.message.as_deref(),
         Some("✓ Fetch into local branch")
     );
+}
+
+/// A failed push says why in a dialog, with git's error, instead of only a
+/// status-bar line that is easy to miss (#88).
+#[test]
+fn a_failed_push_shows_the_error_in_a_dialog() {
+    let repo = FixtureRepo::sample();
+    let missing = repo.path().join("no-such-remote");
+    repo.git(&["remote", "set-url", "origin", missing.to_str().unwrap()]);
+    let mut h = open(&repo);
+    choose(&mut h, "develop", "Push Branch...");
+    press(&mut h, KeyCode::Enter);
+    let info = h.state.info.clone().expect("an error dialog");
+    assert_eq!(info.title, "Push Branch failed");
+    let text = info.lines.join("\n");
+    assert!(text.contains("no-such-remote"), "git's stderr: {text}");
+    assert!(text.contains("Show Git Output"), "{text}");
+    assert!(
+        h.state
+            .message
+            .as_deref()
+            .is_some_and(|m| m.starts_with("Push Branch failed")),
+        "{:?}",
+        h.state.message
+    );
+    press(&mut h, KeyCode::Esc);
+    assert!(h.state.info.is_none(), "Esc closes it");
+    assert!(!h.state.should_quit);
 }

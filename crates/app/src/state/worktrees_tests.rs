@@ -279,6 +279,8 @@ fn a_dirty_worktree_needs_force() {
     assert!(path.exists(), "git refuses without force");
     let message = h.state.message.clone().unwrap_or_default();
     assert!(message.contains("failed"), "{message}");
+    assert!(h.state.info.is_some(), "the failure is shown in a dialog");
+    press(&mut h, KeyCode::Esc);
 
     remove(&mut h, true);
     assert!(!path.exists(), "{:?}", h.state.message);

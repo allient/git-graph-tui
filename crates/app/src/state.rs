@@ -646,11 +646,13 @@ impl AppState {
         let page = self.viewport_height.max(1);
         let last = self.display_len().saturating_sub(1);
         match (key.code, key.modifiers) {
-            (KeyCode::Char('c'), KeyModifiers::CONTROL)
-            | (KeyCode::Char('q') | KeyCode::Esc, _) => {
+            (KeyCode::Char('c'), KeyModifiers::CONTROL) | (KeyCode::Char('q'), _) => {
                 self.should_quit = true;
                 return Vec::new();
             }
+            // Esc backs out of panels and menus; pressed once too often it
+            // must not throw the user out of the app (#88).
+            (KeyCode::Esc, _) => self.notify(Level::Info, "Press q to quit."),
             (KeyCode::Char('U'), _) => {
                 self.check_for_updates();
             }
@@ -667,6 +669,7 @@ impl AppState {
             (KeyCode::Enter, _) => return self.toggle_details(),
             (KeyCode::Tab, _) => self.focus_toolbar(),
             (KeyCode::Char('c'), _) => self.focus_source_control(),
+            (KeyCode::Char('s'), _) => self.focus_source_control_files(),
             (KeyCode::Char('C'), _) => return self.continue_operation(),
             (KeyCode::Char('A'), _) => return self.abort_operation(),
             (KeyCode::Char('/'), _) => self.open_find(),
@@ -755,9 +758,22 @@ impl AppState {
             return self.on_output_mouse(mouse);
         }
         if self.diff.is_some() {
+            // The diff covers the graph, not the pane beside it: the pane
+            // still scrolls, and a click on another file shows that one.
+            if let Some(commands) = self.on_source_control_wheel(mouse) {
+                return commands;
+            }
+            if mouse.kind == MouseEventKind::Down(MouseButton::Left)
+                && let Some(commands) = self.on_source_control_click(x, y)
+            {
+                return commands;
+            }
             return self.on_diff_mouse(mouse);
         }
         if let Some(commands) = self.on_resize_mouse(mouse) {
+            return commands;
+        }
+        if let Some(commands) = self.on_source_control_wheel(mouse) {
             return commands;
         }
         if let Some(commands) = self.on_details_wheel(mouse) {

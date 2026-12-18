@@ -15,12 +15,13 @@ description: Every keyboard shortcut and mouse action.
 | `/` | Find |
 | `Tab` | Move to the toolbar (branch filter, remote branches, refresh, fetch) |
 | `c` | Move to the Source Control pane |
+| `s` | Move to the Source Control file list, to stage and open files from the keyboard |
 | `r` | Refresh |
 | `U` | Update details when a new release is available (upgrade, copy the command, release notes, skip), or check for updates |
 | `C` / `A` | Continue or abort a merge, rebase, cherry-pick or revert stopped on a conflict |
 | Drag `│` | Resize the Source Control pane or a graph column |
 | Right click the column header | Show or hide the Date, Author and Commit columns |
-| `Esc` | Close the open menu, dialog, diff or details; on the graph, quit |
+| `Esc` | Close the open menu, dialog, diff or details. On the graph it doesn't quit: press `q` |
 | `Space` or click on a `▾` selector (in a dialog) | Open its list of options; `↑`/`↓` move, `Enter` picks, `Esc` closes the list |
 | `q` | Quit |
 
@@ -44,8 +45,9 @@ description: Every keyboard shortcut and mouse action.
 | `Enter` (message box) | Commit what is staged |
 | `Alt+Enter`, `Shift+Enter`, `Ctrl+J` | New line in the message |
 | `↓` | Move to the Commit button and the files |
+| `j` `k`, `PgUp` `PgDn`, `g` `G` (file list) / wheel | Move the selection / scroll the list |
 | `Space`, `+`, `-` | Stage or unstage a file or a section |
-| `Enter` / `o` | Open a file's diff / Open Changes for a section |
+| `Enter` / `o` | Open a file's diff / Open Changes for a section. With a diff open, click another file to show its diff |
 | `e` | Open the file in your editor |
 | `d` | Discard changes, after asking |
 | `←` `→` (section header) | Collapse or expand the section |

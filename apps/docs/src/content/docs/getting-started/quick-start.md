@@ -28,4 +28,4 @@ See [Keys and mouse](/reference/keys/) for every shortcut.
 
 ## Network operations
 
-Push, pull and fetch never prompt for a password. Use SSH keys or a [git credential helper](https://git-scm.com/docs/gitcredentials). Without one, the command fails and the status bar shows git's error.
+Push, pull and fetch never prompt for a password. Use SSH keys or a [git credential helper](https://git-scm.com/docs/gitcredentials). Without one, the command fails and a dialog shows git's error.

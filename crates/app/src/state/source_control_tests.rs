@@ -459,3 +459,100 @@ fn commit_and_sync_does_not_sync_when_the_commit_fails() {
     assert!(h.state.running.is_none(), "no pull or push started");
     assert_eq!(h.state.source_control.view.message(), "Add notes");
 }
+
+fn wheel(h: &mut Harness, kind: MouseEventKind, x: u16, y: u16) {
+    let commands = h.state.update(Event::Mouse(MouseEvent {
+        kind,
+        column: x,
+        row: y,
+        modifiers: KeyModifiers::NONE,
+    }));
+    h.settle(commands);
+    h.draw(W, H);
+}
+
+/// `s` on the graph goes straight to the file list, where `s` stages the
+/// selected file: no mouse, no walking down from the message box (#88).
+#[test]
+fn s_moves_to_the_files_and_stages_from_the_keyboard() {
+    let repo = FixtureRepo::sample();
+    repo.write_file("other.txt", "more\n");
+    let mut h = open(&repo);
+    press(&mut h, KeyCode::Char('s'));
+    assert!(h.state.source_control.focus);
+    press(&mut h, KeyCode::Char('j'));
+    press(&mut h, KeyCode::Char('s'));
+    assert_eq!(status(&repo), "A  other.txt\n?? notes.txt");
+    // Now: Staged Changes, other.txt, Changes, notes.txt (the last item).
+    press(&mut h, KeyCode::Char('G'));
+    press(&mut h, KeyCode::Char('s'));
+    assert_eq!(status(&repo), "A  notes.txt\nA  other.txt");
+    assert!(h.state.source_control.focus, "the list keeps the keyboard");
+}
+
+/// With a file's diff open, a click on another file shows that one (#88).
+#[test]
+fn clicking_another_file_replaces_the_open_diff() {
+    let repo = FixtureRepo::sample();
+    repo.write_file("other.txt", "more\n");
+    let mut h = open(&repo);
+    let (x, y) = find(&h, "notes.txt");
+    click(&mut h, x, y);
+    assert!(h.find_on_screen("notes.txt (working tree)").is_some());
+    let (x, y) = find(&h, "other.txt");
+    click(&mut h, x, y);
+    assert!(h.state.diff.is_some());
+    assert!(h.find_on_screen("other.txt (working tree)").is_some());
+    assert!(h.find_on_screen("notes.txt (working tree)").is_none());
+}
+
+/// The wheel over the pane scrolls its file list, and the list stays
+/// where it was scrolled to (#88).
+#[test]
+fn the_wheel_scrolls_the_file_list() {
+    let repo = FixtureRepo::sample();
+    for i in 0..30 {
+        repo.write_file(&format!("file{i:02}.txt"), "x\n");
+    }
+    let mut h = open(&repo);
+    let (x, y) = find(&h, "file00.txt");
+    assert!(h.find_on_screen("notes.txt").is_none(), "below the pane");
+    wheel(&mut h, MouseEventKind::ScrollDown, x, y);
+    wheel(&mut h, MouseEventKind::ScrollDown, x, y);
+    wheel(&mut h, MouseEventKind::ScrollDown, x, y);
+    wheel(&mut h, MouseEventKind::ScrollDown, x, y);
+    wheel(&mut h, MouseEventKind::ScrollDown, x, y);
+    wheel(&mut h, MouseEventKind::ScrollDown, x, y);
+    assert!(h.find_on_screen("file00.txt").is_none(), "scrolled away");
+    assert!(
+        h.find_on_screen("notes.txt").is_some(),
+        "the last file shows"
+    );
+    assert_eq!(h.state.selected, 0, "the graph didn't move");
+    h.draw(W, H);
+    assert!(h.find_on_screen("notes.txt").is_some(), "still scrolled");
+    wheel(&mut h, MouseEventKind::ScrollUp, x, y);
+    wheel(&mut h, MouseEventKind::ScrollUp, x, y);
+    wheel(&mut h, MouseEventKind::ScrollUp, x, y);
+    wheel(&mut h, MouseEventKind::ScrollUp, x, y);
+    wheel(&mut h, MouseEventKind::ScrollUp, x, y);
+    wheel(&mut h, MouseEventKind::ScrollUp, x, y);
+    assert!(h.find_on_screen("file00.txt").is_some(), "back at the top");
+}
+
+/// The keyboard scrolls the list too: `PgDn` and `G` reach the last file.
+#[test]
+fn the_keyboard_scrolls_the_file_list() {
+    let repo = FixtureRepo::sample();
+    for i in 0..30 {
+        repo.write_file(&format!("file{i:02}.txt"), "x\n");
+    }
+    let mut h = open(&repo);
+    press(&mut h, KeyCode::Char('s'));
+    press(&mut h, KeyCode::PageDown);
+    assert!(h.find_on_screen("file00.txt").is_none(), "a page down");
+    press(&mut h, KeyCode::PageUp);
+    assert!(h.find_on_screen("file00.txt").is_some(), "a page up");
+    press(&mut h, KeyCode::Char('G'));
+    assert!(h.find_on_screen("notes.txt").is_some(), "the last file");
+}

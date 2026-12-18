@@ -13,9 +13,10 @@ The **Source Control** pane on the left works like VS Code's. It is shown when t
 2. Stage files: `Space`, `+` or each row's `+` button stages a file; `-` unstages it. A section header's buttons act on every file in it.
 3. Press `Enter` in the message box, or click **Commit**, to commit what is staged.
 
-In the file list:
+In the file list (`s` from the graph goes straight there):
 
-- `Enter` (or a click on the name) opens a file's diff.
+- `j` `k` or the arrows move, `PgUp` `PgDn` a page, `g` `G` the first and last file. The mouse wheel scrolls the list.
+- `Enter` (or a click on the name) opens a file's diff. While it is open, click another file to see its diff instead.
 - `o` (or the header's `⧉`) opens **Open Changes**: the diffs of every file in that section in one view.
 - `e` opens the file in your editor (`$VISUAL`, then `$EDITOR`, then `vi`).
 - `d` discards a file's changes, after asking.
