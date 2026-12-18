@@ -74,25 +74,8 @@ pub fn draw_update(
         }
     }
     text.push(Line::default());
-    let labels: Vec<String> = buttons
-        .iter()
-        .map(|b| format!("[ {} ]", b.label()))
-        .collect();
-    // Lay the buttons out in rows first, to know how tall the panel is.
-    let mut rows: Vec<Vec<usize>> = vec![Vec::new()];
-    let mut used = 0;
-    for (i, label) in labels.iter().enumerate() {
-        let w = Span::raw(label.as_str()).width() + 1;
-        if used + w > inner_width + 1 && !rows.last().is_some_and(Vec::is_empty) {
-            rows.push(Vec::new());
-            used = 0;
-        }
-        if let Some(row) = rows.last_mut() {
-            row.push(i);
-        }
-        used += w;
-    }
-    let content = u16::try_from(text.len() + rows.len()).unwrap_or(u16::MAX);
+    let grid = ButtonGrid::new(buttons, inner_width);
+    let content = u16::try_from(text.len() + grid.lines()).unwrap_or(u16::MAX);
     let height = content
         .saturating_add(2)
         .min(screen.height.saturating_sub(2))
@@ -117,29 +100,86 @@ pub fn draw_update(
         .add_modifier(Modifier::BOLD);
     let normal = Style::new().fg(theme.text).bg(theme.selected_bg);
     let mut hits = Vec::new();
-    for (r, row) in rows.iter().enumerate() {
-        let y = inner.y + text_rows + u16::try_from(r).unwrap_or(u16::MAX);
-        if y >= inner.bottom() {
-            break;
-        }
-        let mut x = inner.x;
-        for &i in row {
-            let label = &labels[i];
-            let w = u16::try_from(Span::raw(label.as_str()).width()).unwrap_or(u16::MAX);
-            if x + w > inner.right() {
-                break;
-            }
-            let style = if buttons[i] == UpdateButton::Upgrade {
-                primary
-            } else {
-                normal
-            };
-            frame.buffer_mut().set_string(x, y, label, style);
-            hits.push((Rect::new(x, y, w, 1), buttons[i]));
-            x += w + 1;
-        }
+    let top = inner.y + text_rows;
+    for (i, &button) in buttons.iter().enumerate() {
+        let cell = grid.cell(
+            i,
+            Rect::new(inner.x, top, inner.width, inner.bottom() - top),
+        );
+        let Some(cell) = cell else {
+            continue;
+        };
+        let style = if button == UpdateButton::Upgrade {
+            primary
+        } else {
+            normal
+        };
+        let label = button.label();
+        let label_width = u16::try_from(Span::raw(label).width()).unwrap_or(u16::MAX);
+        // Too narrow to center: cut the label to the cell.
+        let label = if label_width > cell.width {
+            fit(label, usize::from(cell.width))
+        } else {
+            label.to_owned()
+        };
+        frame.buffer_mut().set_style(cell, style);
+        frame.buffer_mut().set_string(
+            cell.x + (cell.width - label_width.min(cell.width)) / 2,
+            cell.y,
+            &label,
+            style,
+        );
+        hits.push((cell, button));
     }
     hits
+}
+
+/// Cells between the update panel's button columns.
+const BUTTON_GAP: usize = 2;
+
+/// The update panel's buttons in two equal columns (one when the panel is
+/// too narrow for two), with a blank line between rows.
+struct ButtonGrid {
+    columns: usize,
+    rows: usize,
+}
+
+impl ButtonGrid {
+    fn new(buttons: &[UpdateButton], inner_width: usize) -> Self {
+        // A label plus a cell of padding on each side.
+        let widest = buttons
+            .iter()
+            .map(|b| Span::raw(b.label()).width() + 2)
+            .max()
+            .unwrap_or(0);
+        let columns = if inner_width >= widest * 2 + BUTTON_GAP {
+            2
+        } else {
+            1
+        };
+        Self {
+            columns,
+            rows: buttons.len().div_ceil(columns),
+        }
+    }
+
+    /// Lines the buttons take, blank lines between rows included.
+    fn lines(&self) -> usize {
+        (self.rows * 2).saturating_sub(1)
+    }
+
+    /// Where button `i` goes in `area` (the space below the text); None
+    /// when the panel is too short to show it.
+    fn cell(&self, i: usize, area: Rect) -> Option<Rect> {
+        let gap = u16::try_from(BUTTON_GAP).unwrap_or(0);
+        let columns = u16::try_from(self.columns).unwrap_or(1);
+        let width = area.width.saturating_sub(gap * (columns - 1)) / columns;
+        let column = u16::try_from(i % self.columns).ok()?;
+        let row = u16::try_from(i / self.columns).ok()?;
+        let y = area.y + row * 2;
+        (y < area.bottom() && width > 0)
+            .then(|| Rect::new(area.x + column * (width + gap), y, width, 1))
+    }
 }
 
 /// The git output view over `area`; returns the rows it shows per page.

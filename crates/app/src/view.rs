@@ -346,11 +346,39 @@ mod tests {
             .draw(|f| draw(f, &mut h.state, &Theme::default()))
             .unwrap();
         let buf = terminal.backend().buffer();
-        let popup = (3..12)
+        let popup = (3..13)
             .map(|y| (4..76).map(|x| buf[(x, y)].symbol()).collect::<String>())
             .collect::<Vec<_>>()
             .join("\n");
         insta::assert_snapshot!(popup.replace(env!("CARGO_PKG_VERSION"), "<VERSION>"));
+        // Two columns of equal buttons, a blank line between the rows; a
+        // click on any cell of a button presses it.
+        let cells: Vec<Rect> = h.state.update_buttons.iter().map(|(r, _)| *r).collect();
+        assert_eq!(cells.len(), 4);
+        assert!(cells.iter().all(|c| c.width == cells[0].width), "{cells:?}");
+        assert_eq!((cells[0].y, cells[1].y), (cells[2].y - 2, cells[3].y - 2));
+        assert_eq!((cells[0].x, cells[1].x), (cells[2].x, cells[3].x));
+        assert!(cells[1].x > cells[0].right(), "{cells:?}");
+    }
+
+    /// Too narrow for two columns of buttons: one button per row.
+    #[test]
+    fn update_panel_buttons_stack_when_narrow() {
+        let repo = FixtureRepo::sample();
+        let mut h = Harness::open(&repo);
+        h.state.install = crate::upgrade::Install::Homebrew;
+        h.state.update_available = Some("v9.0.0".into());
+        h.state.update_panel = true;
+        let mut terminal = Terminal::new(TestBackend::new(40, 24)).unwrap();
+        terminal
+            .draw(|f| draw(f, &mut h.state, &Theme::default()))
+            .unwrap();
+        let cells: Vec<Rect> = h.state.update_buttons.iter().map(|(r, _)| *r).collect();
+        assert_eq!(cells.len(), 4, "{cells:?}");
+        assert!(cells.iter().all(|c| c.x == cells[0].x), "{cells:?}");
+        assert!(cells.windows(2).all(|w| w[1].y == w[0].y + 2), "{cells:?}");
+        let text = screen(&terminal);
+        assert!(text.contains("Skip this version (d)"), "{text}");
     }
 
     #[test]
@@ -365,7 +393,7 @@ mod tests {
             .draw(|f| draw(f, &mut h.state, &Theme::default()))
             .unwrap();
         let buf = terminal.backend().buffer();
-        let popup = (4..14)
+        let popup = (3..14)
             .map(|y| (4..76).map(|x| buf[(x, y)].symbol()).collect::<String>())
             .collect::<Vec<_>>()
             .join("\n");

@@ -1,5 +1,6 @@
 ---
 source: crates/app/src/view.rs
+assertion_line: 380
 expression: "popup.replace(env!(\"CARGO_PKG_VERSION\"), \"<VERSION>\")"
 ---
 ┌ Update available · esc closes ───────────────────────────────────────┐
@@ -9,6 +10,7 @@ expression: "popup.replace(env!(\"CARGO_PKG_VERSION\"), \"<VERSION>\")"
 │  curl --proto '=https' --tlsv1.2 -LsSf https://github.com/allient/git│
 │-graph-tui/releases/latest/download/git-graph-tui-installer.sh | sh   │
 │                                                                      │
-│[ Upgrade now (u) ] [ Copy command (c) ] [ Release notes (o) ]        │
-│[ Skip this version (d) ]                                             │
+│         Upgrade now (u)                     Copy command (c)         │
+│                                                                      │
+│        Release notes (o)                 Skip this version (d)       │
 └──────────────────────────────────────────────────────────────────────┘
