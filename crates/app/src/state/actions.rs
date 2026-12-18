@@ -461,7 +461,8 @@ fn failure_info(label: &str, why: &str, err: &ExecError) -> Info {
         let stderr: Vec<&str> = stderr
             .lines()
             .map(str::trim_end)
-            .filter(|l| !l.is_empty())
+            // Skip what the first line already says (git's own message).
+            .filter(|l| !l.is_empty() && !why.contains(l.trim()))
             .collect();
         if !stderr.is_empty() {
             lines.push(String::new());

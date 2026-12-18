@@ -556,3 +556,44 @@ fn the_keyboard_scrolls_the_file_list() {
     press(&mut h, KeyCode::Char('G'));
     assert!(h.find_on_screen("notes.txt").is_some(), "the last file");
 }
+
+/// With nothing changed there is no file list: `s` leaves the keyboard on
+/// the graph and says so, instead of typing into the commit message.
+#[test]
+fn s_with_no_changes_says_so_and_keeps_the_graph() {
+    let repo = FixtureRepo::sample();
+    std::fs::remove_file(repo.path().join("notes.txt")).unwrap();
+    let mut h = open(&repo);
+    press(&mut h, KeyCode::Char('s'));
+    assert!(!h.state.source_control.focus);
+    assert_eq!(
+        h.state.message.as_deref(),
+        Some("Nothing to stage: no files have changed.")
+    );
+    press(&mut h, KeyCode::Char('s'));
+    press(&mut h, KeyCode::Char('j'));
+    assert_eq!(h.state.source_control.view.message(), "", "nothing typed");
+}
+
+/// Staging moves the file to the other section; the selection goes to the
+/// next file of the section it left, so `s` `s` stages two files in a row,
+/// and never lands on the blank line between the sections.
+#[test]
+fn the_selection_follows_the_list_after_staging() {
+    let repo = FixtureRepo::sample();
+    repo.write_file("k1.txt", "one\n");
+    let mut h = open(&repo);
+    // Changes: k1.txt, notes.txt.
+    press(&mut h, KeyCode::Char('s'));
+    press(&mut h, KeyCode::Char('s'));
+    assert_eq!(status(&repo), "A  k1.txt\n?? notes.txt");
+    press(&mut h, KeyCode::Char('s'));
+    assert_eq!(status(&repo), "A  k1.txt\nA  notes.txt");
+    // Changes is empty now: the selection is on a staged file.
+    press(&mut h, KeyCode::Char('u'));
+    let left = status(&repo);
+    assert!(
+        left.lines().filter(|l| l.starts_with('A')).count() == 1,
+        "{left}"
+    );
+}

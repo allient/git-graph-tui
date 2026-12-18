@@ -397,6 +397,18 @@ fn a_failed_push_shows_the_error_in_a_dialog() {
     let text = info.lines.join("\n");
     assert!(text.contains("no-such-remote"), "git's stderr: {text}");
     assert!(text.contains("Show Git Output"), "{text}");
+    assert_eq!(
+        text.matches("does not appear to be a git repository")
+            .count(),
+        1,
+        "git's first line isn't repeated: {text}"
+    );
+    // Long paths wrap; the dialog grows so its last line still shows.
+    assert!(
+        h.find_on_screen("Show Git Output").is_some(),
+        "{:?}",
+        h.screen
+    );
     assert!(
         h.state
             .message

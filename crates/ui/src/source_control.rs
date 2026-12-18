@@ -97,6 +97,31 @@ enum Item {
     },
 }
 
+/// Where the selection was, kept across a new `git status`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Anchor {
+    /// A file row: its path and section, and its place among that
+    /// section's files.
+    File {
+        path: String,
+        staged: bool,
+        place: usize,
+    },
+    /// A section header.
+    Header(bool),
+    /// Anything else (a folder): the same row.
+    Index(usize),
+}
+
+/// The file a file row lists in the given section.
+fn file_of(item: Item, staged: bool) -> Option<usize> {
+    match item {
+        Item::Staged(i) if staged => Some(i),
+        Item::Unstaged(i) if !staged => Some(i),
+        _ => None,
+    }
+}
+
 /// What is under a cell of the pane.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Hit {
@@ -184,9 +209,82 @@ pub struct SourceControl {
 impl SourceControl {
     /// Replaces the listed files (after every `git status`).
     pub fn set_changes(&mut self, changes: Vec<ChangedFile>, branch: Option<String>) {
+        let anchor = self.anchor();
         self.changes = changes;
         self.branch = branch;
-        self.selected = self.selected.min(self.items().len().saturating_sub(1));
+        self.selected = self.find_anchor(anchor);
+    }
+
+    /// What the selection is on, to find it again in a new list.
+    fn anchor(&self) -> Anchor {
+        let items = self.items();
+        let Some(&item) = items.get(self.selected) else {
+            return Anchor::Index(self.selected);
+        };
+        let (file, staged) = match item {
+            Item::Staged(i) => (i, true),
+            Item::Unstaged(i) => (i, false),
+            Item::StagedHeader => return Anchor::Header(true),
+            Item::ChangesHeader => return Anchor::Header(false),
+            Item::Gap | Item::Folder { .. } => return Anchor::Index(self.selected),
+        };
+        // Its place among the section's files, for when it leaves the section.
+        let place = items[..self.selected]
+            .iter()
+            .filter(|i| file_of(**i, staged).is_some())
+            .count();
+        Anchor::File {
+            path: self.changes[file].path.clone(),
+            staged,
+            place,
+        }
+    }
+
+    /// The item `anchor` points at in the current list: the same file in the
+    /// same section; when it left the section (staged, unstaged, committed),
+    /// the file now in its place there, else the section's last file; when
+    /// the section is gone, the first file. Never the blank line.
+    fn find_anchor(&self, anchor: Anchor) -> usize {
+        let items = self.items();
+        let last = items.len().saturating_sub(1);
+        let found = match anchor {
+            Anchor::Index(i) => Some(i.min(last)),
+            Anchor::Header(staged) => {
+                let header = if staged {
+                    Item::StagedHeader
+                } else {
+                    Item::ChangesHeader
+                };
+                items.iter().position(|i| *i == header)
+            }
+            Anchor::File {
+                path,
+                staged,
+                place,
+            } => {
+                let section: Vec<usize> = (0..items.len())
+                    .filter(|&n| file_of(items[n], staged).is_some())
+                    .collect();
+                section
+                    .iter()
+                    .copied()
+                    .find(|&n| {
+                        file_of(items[n], staged).is_some_and(|f| self.changes[f].path == path)
+                    })
+                    .or_else(|| section.get(place).or(section.last()).copied())
+                    .or_else(|| {
+                        items
+                            .iter()
+                            .position(|i| matches!(i, Item::Staged(_) | Item::Unstaged(_)))
+                    })
+            }
+        };
+        let at = found.unwrap_or(0).min(last);
+        if items.get(at) == Some(&Item::Gap) {
+            at + 1
+        } else {
+            at
+        }
     }
 
     #[must_use]
@@ -205,16 +303,16 @@ impl SourceControl {
         self.focus = Focus::Message;
     }
 
-    /// Puts the keyboard in the file list, on its first file; in the message
-    /// box when nothing changed.
-    pub fn focus_files(&mut self) {
+    /// Puts the keyboard in the file list, on its first file; false, with
+    /// the focus unchanged, when nothing changed and the list is empty.
+    pub fn focus_files(&mut self) -> bool {
         let items = self.items();
         if items.is_empty() {
-            self.focus = Focus::Message;
-            return;
+            return false;
         }
         let file = |item: &Item| matches!(item, Item::Staged(_) | Item::Unstaged(_));
         self.select(items.iter().position(file).unwrap_or(0));
+        true
     }
 
     /// Scrolls the file list by `delta` rows (the mouse wheel), without
