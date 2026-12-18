@@ -9,7 +9,7 @@ use ggt_ui::{
     ConfirmDialog, DialogHitMap, DialogOutcome, InputDialog, InputHitMap, InputOutcome, Key,
 };
 
-use super::{AppState, Command, Comparison, Level, Request};
+use super::{AppState, Command, Comparison, Info, Level, Request};
 
 /// A modal dialog on top of everything else.
 #[derive(Debug)]
@@ -304,23 +304,30 @@ impl AppState {
                         ..
                     }
                 );
-                let text = rebase_raced(&err, &running.action).unwrap_or_else(|| {
-                    if conflicted {
-                        return format!(
+                let raced = rebase_raced(&err, &running.action);
+                if conflicted && raced.is_none() {
+                    self.notify(
+                        Level::Warning,
+                        format!(
                             "{} stopped on conflicts: resolve them, then Continue or Abort.",
                             running.label
-                        );
-                    }
+                        ),
+                    );
+                    return self.refresh();
+                }
+                // The rebase race explains itself; other failures name the action.
+                let (why, text) = if let Some(raced) = raced {
+                    (raced.clone(), raced)
+                } else {
                     let why =
                         fetch_rejected(&err, &running.action).unwrap_or_else(|| err.user_message());
-                    format!("{} failed: {why}", running.label)
-                });
-                let level = if conflicted {
-                    Level::Warning
-                } else {
-                    Level::Error
+                    let text = format!("{} failed: {why}", running.label);
+                    (why, text)
                 };
-                self.notify(level, text);
+                // A status-bar line is easy to miss, and a failed push or
+                // pull needs git's own words: say it in a dialog (#88).
+                self.info = Some(failure_info(&running.label, &why, &err));
+                self.notify(Level::Error, text);
                 // Earlier steps may have changed the repository.
                 self.refresh()
             }
@@ -442,6 +449,41 @@ fn confirm_step(outcome: DialogOutcome) -> Step {
 }
 
 /// Maps a terminal key to the widget key set, unchanged (dialogs need every letter).
+/// Lines of git's error the failure dialog shows; the rest is in "Show Git
+/// Output".
+const FAILURE_STDERR_LINES: usize = 12;
+
+/// The dialog a failed action opens: why, git's error, and where the full
+/// output is.
+fn failure_info(label: &str, why: &str, err: &ExecError) -> Info {
+    let mut lines = vec![why.to_owned()];
+    if let ExecError::Failed { stderr, .. } = err {
+        let stderr: Vec<&str> = stderr
+            .lines()
+            .map(str::trim_end)
+            .filter(|l| !l.is_empty())
+            .collect();
+        if !stderr.is_empty() {
+            lines.push(String::new());
+            lines.extend(
+                stderr
+                    .iter()
+                    .take(FAILURE_STDERR_LINES)
+                    .map(|l| (*l).to_owned()),
+            );
+            if stderr.len() > FAILURE_STDERR_LINES {
+                lines.push("…".to_owned());
+            }
+        }
+    }
+    lines.push(String::new());
+    lines.push("The full output is in Show Git Output (repository menu).".to_owned());
+    Info {
+        title: format!("{label} failed"),
+        lines,
+    }
+}
+
 pub(super) fn widget_key(key: KeyEvent) -> Option<Key> {
     Some(match key.code {
         KeyCode::Up => Key::Up,

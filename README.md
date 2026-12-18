@@ -106,6 +106,7 @@ Options:
 | Double-click a branch | Check it out |
 | `/` | Find commits by message, author, date, hash or ref |
 | `c` | Go to the Source Control pane to stage and commit |
+| `s` | Go to its file list: `s` stages, `u` unstages, `Enter` opens the diff |
 | `Tab` | Go to the toolbar (branch filter, remotes, refresh, fetch) |
 | `H` | Jump to HEAD |
 | `r` | Refresh |

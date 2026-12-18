@@ -160,6 +160,12 @@ pub struct SourceControl {
     selected: usize,
     /// First item shown.
     offset: usize,
+    /// The selection moved (a key or a click): the next frame scrolls it
+    /// into view. A wheel scroll or a new `git status` leaves the list where
+    /// it is.
+    follow: bool,
+    /// Rows of the file list in the last frame.
+    list_rows: usize,
     /// First message line shown.
     message_offset: usize,
     /// Width of the message box in the last frame, for moving between lines.
@@ -197,6 +203,26 @@ impl SourceControl {
     /// Puts the keyboard in the message box.
     pub fn focus_message(&mut self) {
         self.focus = Focus::Message;
+    }
+
+    /// Puts the keyboard in the file list, on its first file; in the message
+    /// box when nothing changed.
+    pub fn focus_files(&mut self) {
+        let items = self.items();
+        if items.is_empty() {
+            self.focus = Focus::Message;
+            return;
+        }
+        let file = |item: &Item| matches!(item, Item::Staged(_) | Item::Unstaged(_));
+        self.select(items.iter().position(file).unwrap_or(0));
+    }
+
+    /// Scrolls the file list by `delta` rows (the mouse wheel), without
+    /// moving the selection.
+    pub fn scroll_by(&mut self, delta: isize) {
+        let max = self.items().len().saturating_sub(self.list_rows.max(1));
+        self.offset = self.offset.saturating_add_signed(delta).min(max);
+        self.follow = false;
     }
 
     #[must_use]
@@ -312,6 +338,7 @@ impl SourceControl {
     }
 
     pub fn handle_key(&mut self, key: Key) -> SourceControlOutcome {
+        self.follow = true;
         match self.focus {
             Focus::Message => match key {
                 Key::Enter => return self.commit(),
@@ -356,20 +383,29 @@ impl SourceControl {
                 let items = self.items();
                 let last = items.len().saturating_sub(1);
                 let gap = |i: usize| items.get(i) == Some(&Item::Gap);
+                let page = self.list_rows.max(1);
                 match key {
-                    Key::Up if self.selected == 0 => self.focus = Focus::Commit,
-                    Key::Up => {
+                    Key::Up | Key::Char('k') if self.selected == 0 => self.focus = Focus::Commit,
+                    Key::Up | Key::Char('k') => {
                         self.selected -= 1;
                         if gap(self.selected) {
                             self.selected -= 1;
                         }
                     }
-                    Key::Down => {
+                    Key::Down | Key::Char('j') => {
                         let next = self.selected + 1;
                         self.selected = (if gap(next) { next + 1 } else { next }).min(last);
                     }
-                    Key::Home => self.selected = 0,
-                    Key::End => self.selected = last,
+                    Key::PageDown => {
+                        let next = (self.selected + page).min(last);
+                        self.selected = if gap(next) { next + 1 } else { next };
+                    }
+                    Key::PageUp => {
+                        let next = self.selected.saturating_sub(page);
+                        self.selected = if gap(next) { next - 1 } else { next };
+                    }
+                    Key::Home | Key::Char('g') => self.selected = 0,
+                    Key::End | Key::Char('G') => self.selected = last,
                     Key::Left => {
                         self.collapse(self.selected, Some(true));
                     }
@@ -444,6 +480,7 @@ impl SourceControl {
     fn select(&mut self, item: usize) {
         self.focus = Focus::Files;
         self.selected = item;
+        self.follow = true;
     }
 
     fn commit(&self) -> SourceControlOutcome {
@@ -631,14 +668,20 @@ impl SourceControl {
         self.render_message(area, buf, theme, focused, &mut hits);
         self.render_commit_button(area, buf, theme, focused, &mut hits);
 
-        // File list, scrolled so the selection stays visible.
+        // File list, scrolled so a selection that just moved is visible.
         let items = self.items();
         let rows = usize::from(area.height - TOP_LINES);
-        if self.selected < self.offset {
-            self.offset = self.selected;
-        } else if rows > 0 && self.selected >= self.offset + rows {
-            self.offset = self.selected + 1 - rows;
+        self.list_rows = rows;
+        if std::mem::take(&mut self.follow) {
+            if self.selected < self.offset {
+                self.offset = self.selected;
+            } else if rows > 0 && self.selected >= self.offset + rows {
+                self.offset = self.selected + 1 - rows;
+            }
         }
+        // A shorter list (files committed, a section collapsed) or a taller
+        // pane leaves no blank rows at the bottom.
+        self.offset = self.offset.min(items.len().saturating_sub(rows.max(1)));
         for (row, (index, item)) in items
             .iter()
             .enumerate()

@@ -393,6 +393,13 @@ fn a_commit_made_after_the_panel_opened_is_never_dropped_silently() {
     );
     assert_eq!(h.state.operation, Some(Operation::Rebase));
     find(&h, "Rebase in progress");
+    let info = h
+        .state
+        .info
+        .clone()
+        .expect("the failure is shown in a dialog");
+    assert!(info.lines[0].starts_with("The branch changed"), "{info:?}");
+    press(&mut h, KeyCode::Esc);
     press(&mut h, KeyCode::Char('A'));
     press(&mut h, KeyCode::Left);
     press(&mut h, KeyCode::Enter);

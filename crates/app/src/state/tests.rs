@@ -181,17 +181,28 @@ fn git_failures_become_a_status_message() {
 
 #[test]
 fn quit_keys() {
-    for code in [KeyCode::Char('q'), KeyCode::Esc] {
-        let mut state = AppState::new(".".into());
-        state.update(Event::Key(KeyEvent::new(code, KeyModifiers::NONE)));
-        assert!(state.should_quit, "{code:?}");
-    }
+    let mut state = AppState::new(".".into());
+    state.update(Event::Key(KeyEvent::new(
+        KeyCode::Char('q'),
+        KeyModifiers::NONE,
+    )));
+    assert!(state.should_quit, "q");
     let mut state = AppState::new(".".into());
     state.update(Event::Key(KeyEvent::new(
         KeyCode::Char('c'),
         KeyModifiers::CONTROL,
     )));
     assert!(state.should_quit, "ctrl+c");
+}
+
+/// Esc backs out of panels; pressed once too often on the graph it only
+/// says how to quit (#88).
+#[test]
+fn escape_on_the_graph_does_not_quit() {
+    let mut state = AppState::new(".".into());
+    state.update(Event::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)));
+    assert!(!state.should_quit);
+    assert_eq!(state.message.as_deref(), Some("Press q to quit."));
 }
 
 /// Replays the startup race where the log arrives before the status: the top

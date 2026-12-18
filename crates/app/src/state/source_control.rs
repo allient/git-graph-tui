@@ -1,11 +1,11 @@
 //! The Source Control pane (S3): focus, keys, clicks and the git actions it runs.
 
-use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers, MouseEvent, MouseEventKind};
 use ggt_actions::{Action, AfterCommit, CommitScope, WorkingTreeAction, commit_button_menu};
 use ggt_model::HeadState;
 use ggt_ui::{Key, PopupMenu, SourceControl, SourceControlHitMap, SourceControlOutcome};
 
-use super::{AppState, Command, Level, actions::widget_key};
+use super::{AppState, Command, Level, SCROLL_LINES, actions::widget_key};
 
 /// Narrowest terminal that shows the pane beside the graph.
 pub const MIN_WIDTH_FOR_PANE: u16 = 90;
@@ -29,6 +29,22 @@ impl AppState {
     /// Gives the keyboard to the pane's message box (`c`, or "Open Source
     /// Control" in the uncommitted changes menu).
     pub(super) fn focus_source_control(&mut self) {
+        if self.take_source_control_focus() {
+            self.source_control.view.focus_message();
+        }
+    }
+
+    /// `s`: gives the keyboard straight to the pane's file list, to stage
+    /// and open files without the mouse.
+    pub(super) fn focus_source_control_files(&mut self) {
+        if self.take_source_control_focus() {
+            self.source_control.view.focus_files();
+        }
+    }
+
+    /// Gives the keyboard to the pane; false, with a warning, when the
+    /// terminal is too narrow to show it.
+    fn take_source_control_focus(&mut self) -> bool {
         if !self.source_control.visible {
             self.notify(
                 Level::Warning,
@@ -36,11 +52,27 @@ impl AppState {
                     "Widen the terminal to at least {MIN_WIDTH_FOR_PANE} columns to show Source Control."
                 ),
             );
-            return;
+            return false;
         }
         self.toolbar.focus = None;
         self.source_control.focus = true;
-        self.source_control.view.focus_message();
+        true
+    }
+
+    /// The wheel over the pane scrolls its file list, not the graph; None
+    /// when the wheel is elsewhere.
+    pub(super) fn on_source_control_wheel(&mut self, mouse: MouseEvent) -> Option<Vec<Command>> {
+        let lines = isize::try_from(SCROLL_LINES).unwrap_or(1);
+        let delta = match mouse.kind {
+            MouseEventKind::ScrollDown => lines,
+            MouseEventKind::ScrollUp => -lines,
+            _ => return None,
+        };
+        if !self.source_control.hits.contains(mouse.column, mouse.row) {
+            return None;
+        }
+        self.source_control.view.scroll_by(delta);
+        Some(Vec::new())
     }
 
     /// Lists the files of a new `git status` in the pane.
