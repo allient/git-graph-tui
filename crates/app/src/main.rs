@@ -10,6 +10,7 @@ mod fonts;
 mod git;
 mod herdr;
 mod panels;
+mod restart;
 mod state;
 #[cfg(test)]
 mod testing;
@@ -61,7 +62,7 @@ fn main() -> Result<()> {
     // Ask for the background before the app takes over the terminal: once it
     // reads input, the terminal's answer would arrive as key presses.
     let background = appearance::background(config.theme, &appearance::query_terminal, &env);
-    let (before, after) = ratatui::run(|terminal| {
+    let (before, after, restart) = ratatui::run(|terminal| {
         let programs = Programs { pager, editor };
         let settings = Settings {
             issues,
@@ -82,6 +83,10 @@ fn main() -> Result<()> {
     // Remember resized panes and columns for next time.
     if let Some(path) = config_path.filter(|_| after != before) {
         save_layout(&path, after);
+    }
+    // After an in-app upgrade: become the new version, in this terminal.
+    if restart {
+        restart::exec();
     }
     Ok(())
 }
@@ -115,7 +120,7 @@ struct Settings {
 }
 
 /// Runs the app until it quits. Returns the pane and column widths it started
-/// with and those it ended with.
+/// with and those it ended with, and whether to restart into a new version.
 #[expect(
     clippy::too_many_lines,
     reason = "owns the event loop and background services"
@@ -128,7 +133,7 @@ fn run(
     layout: config::Layout,
     programs: Programs,
     settings: Settings,
-) -> Result<(config::Layout, config::Layout)> {
+) -> Result<(config::Layout, config::Layout, bool)> {
     let _mouse = MouseCapture::enable()?;
     // Focus reports tell when to look for edited files; terminals that don't
     // send them count as always focused.
@@ -176,7 +181,7 @@ fn run(
             view::draw(frame, &mut state, &theme);
         })?;
         if state.should_quit {
-            return Ok((before, state.layout()));
+            return Ok((before, state.layout(), state.restart));
         }
         let mut external = Vec::new();
         if event::poll(INPUT_POLL)? {

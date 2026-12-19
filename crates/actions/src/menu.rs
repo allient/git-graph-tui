@@ -573,6 +573,8 @@ fn repository_menu(ctx: &MenuContext) -> Vec<Option<MenuItem>> {
         entry("Worktrees...", Action::Ui(UiEffect::ShowWorktrees)),
         Some(MenuItem::Separator),
         entry("Check for Updates", Action::Ui(UiEffect::CheckForUpdates)),
+        Some(MenuItem::Separator),
+        entry("Quit", Action::Ui(UiEffect::Quit)),
     ]
 }
 

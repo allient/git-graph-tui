@@ -272,6 +272,8 @@ pub enum UiEffect {
     ShowGitOutput,
     /// Look for a newer release now, ignoring the daily cache (also `U`).
     CheckForUpdates,
+    /// Quit the app (also `q`).
+    Quit,
     /// Show where HEAD has been (the reflog), to recover lost commits.
     ShowReflog,
     /// Show the repository's worktrees, to add, remove or prune them.

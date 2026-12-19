@@ -213,6 +213,10 @@ impl AppState {
                 self.check_for_updates();
                 Vec::new()
             }
+            Plan::Ui(UiEffect::Quit) => {
+                self.should_quit = true;
+                Vec::new()
+            }
             Plan::Ui(UiEffect::ShowReflog) => self.show_reflog(),
             Plan::Ui(UiEffect::ShowWorktrees) => self.show_worktrees(),
             Plan::Ui(UiEffect::OpenInteractiveRebase { base }) => {

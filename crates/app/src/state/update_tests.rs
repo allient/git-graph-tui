@@ -106,18 +106,18 @@ fn the_copy_button_copies_too() {
     assert_eq!(h.clipboard, [SHELL_INSTALL]);
 }
 
+/// The upgrade replaced the binary on disk, not the one running: the app
+/// quits and asks `main` to start the new one.
 #[test]
-fn a_finished_upgrade_clears_the_notice_and_asks_for_a_restart() {
+fn a_finished_upgrade_restarts_into_the_new_version() {
     let (_repo, mut h) = with_update(Install::Homebrew);
     h.key(KeyCode::Char('u'));
     let commands = h.state.update(Event::Upgraded);
     h.settle(commands);
     assert!(h.state.update_available.is_none());
     assert!(!h.state.update_panel);
-    assert_eq!(h.state.message_level, Level::Success);
-    let message = h.state.message.clone().unwrap_or_default();
-    assert!(message.contains("v9.0.0"), "{message}");
-    assert!(message.contains("Restart"), "{message}");
+    assert!(h.state.restart, "main starts the new binary");
+    assert!(h.state.should_quit, "after this one quits");
 }
 
 #[test]

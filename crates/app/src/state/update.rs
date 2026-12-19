@@ -113,17 +113,12 @@ impl AppState {
     }
 
     /// The upgrade ran and succeeded. The running binary is still the old
-    /// one, so the notice goes away and the user is told to restart.
+    /// one: quit, and `main` starts the new one in its place.
     pub(super) fn on_upgraded(&mut self) -> Vec<Command> {
         self.update_panel = false;
-        let version = self
-            .update_available
-            .take()
-            .unwrap_or_else(|| "the new version".to_owned());
-        self.notify(
-            Level::Success,
-            format!("Upgraded to {version}. Restart ggt to use it."),
-        );
+        self.update_available = None;
+        self.restart = true;
+        self.should_quit = true;
         Vec::new()
     }
 }

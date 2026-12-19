@@ -220,3 +220,15 @@ fn escape_closes_the_reflog_and_keys_go_back_to_the_graph() {
     press(&mut h, KeyCode::Char('j'));
     assert_eq!(h.state.selected, before + 1);
 }
+
+/// The repository menu ends with Quit, for mouse users.
+#[test]
+fn quit_from_the_repository_menu() {
+    let repo = FixtureRepo::sample();
+    let mut h = open(&repo);
+    let (x, y) = find(&h, "✓ ↻ …");
+    mouse(&mut h, MouseEventKind::Down(MouseButton::Left), x + 4, y);
+    click_text(&mut h, MouseButton::Left, "Quit");
+    assert!(h.state.should_quit);
+    assert!(!h.state.restart, "a plain quit");
+}

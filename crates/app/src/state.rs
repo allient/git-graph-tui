@@ -296,6 +296,8 @@ pub struct AppState {
     /// How this binary was installed: decides the upgrade command.
     pub install: crate::upgrade::Install,
     pub should_quit: bool,
+    /// Quitting after an in-app upgrade: `main` starts the new binary.
+    pub restart: bool,
     /// The open context menu, if any.
     pub menu: Option<PopupMenu>,
     /// What the last frame drew where; mouse events resolve against these.
@@ -421,6 +423,7 @@ impl AppState {
             update_buttons: Vec::new(),
             install: crate::upgrade::Install::Unknown,
             should_quit: false,
+            restart: false,
             menu: None,
             graph_hits: HitMap::default(),
             menu_hits: None,
