@@ -742,6 +742,8 @@ fn repository_menu_matches_the_vs_code_order() {
             "Worktrees...",
             "---",
             "Check for Updates",
+            "---",
+            "Quit",
         ]
     );
     assert_eq!(
@@ -1193,6 +1195,14 @@ fn repository_actions_are_prefilled() {
         action(&menu, "Check for Updates"),
         &Action::Ui(UiEffect::CheckForUpdates)
     );
+    // Quit closes the menu's list, after a separator.
+    assert_eq!(action(&menu, "Quit"), &Action::Ui(UiEffect::Quit));
+    let n = menu.len();
+    assert!(matches!(menu[n - 2], MenuItem::Separator), "{menu:?}");
+    assert!(
+        matches!(&menu[n - 1], MenuItem::Entry(entry) if entry.label == "Quit"),
+        "{menu:?}"
+    );
 }
 
 #[test]
@@ -1225,6 +1235,8 @@ fn repository_menu_without_remotes_or_branch() {
             "Worktrees...",
             "---",
             "Check for Updates",
+            "---",
+            "Quit",
         ]
     );
     assert_eq!(

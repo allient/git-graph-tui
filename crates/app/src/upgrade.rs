@@ -63,8 +63,11 @@ impl Install {
         }
         let command = self.command()?;
         // The command is a constant, passed as `$1` so it is never re-quoted.
+        // On success Enter restarts into the new version (see `restart`).
         let script = "printf '\\n$ %s\\n\\n' \"$1\"; sh -c \"$1\"; status=$?; \
-                      printf '\\nPress Enter to return to ggt. '; read _; exit $status";
+                      if [ $status -eq 0 ]; then next='start the new ggt'; \
+                      else next='return to ggt'; fi; \
+                      printf '\\nPress Enter to %s. ' \"$next\"; read _; exit $status";
         Some(External {
             label: "Upgrade".to_owned(),
             program: "sh".to_owned(),
@@ -189,6 +192,26 @@ mod tests {
         assert_eq!(program.args[3], BREW_UPGRADE);
         assert!(program.upgrade);
         assert!(!program.refresh);
+    }
+
+    /// After a successful upgrade Enter starts the new version; after a
+    /// failed one it only goes back.
+    #[test]
+    fn the_upgrade_script_says_what_enter_does() {
+        let mut program = Install::Homebrew.upgrade_program().expect("program");
+        for (command, says) in [
+            ("true", "Press Enter to start the new ggt."),
+            ("exit 3", "Press Enter to return to ggt."),
+        ] {
+            program.args[3] = command.to_owned();
+            let out = std::process::Command::new(&program.program)
+                .args(&program.args)
+                .stdin(std::process::Stdio::null())
+                .output()
+                .expect("sh runs");
+            let stdout = String::from_utf8_lossy(&out.stdout);
+            assert!(stdout.contains(says), "{command}: {stdout}");
+        }
     }
 
     #[test]

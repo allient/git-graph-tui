@@ -43,7 +43,7 @@ cargo install --path crates/app
 
 When a new stable release is out, a notice appears in the status bar. Select it, or press `U`, to open the update panel. It knows how ggt was installed and offers:
 
-- **Upgrade now** (`u`): runs the upgrade in your terminal (`brew upgrade allient/tap/git-graph-tui` for Homebrew, or the install script again), then waits for `Enter`. Restart ggt to use the new version.
+- **Upgrade now** (`u`): runs the upgrade in your terminal (`brew upgrade allient/tap/git-graph-tui` for Homebrew, or the install script again), then waits for `Enter`. If the upgrade succeeded, `Enter` restarts ggt into the new version, in the same terminal and repository.
 - **Copy command** (`c`): copies the upgrade command, for you to run where you like.
 - **Release notes** (`o`) and **Skip this version** (`d`).
 

@@ -32,5 +32,7 @@ The `…` button in the header (or `m` in the pane) opens the repository menu:
 - **Show Git Output**: the commands git-graph-tui ran and their output.
 - **Show Reflog**: where HEAD has been, to recover a commit a reset left behind.
 - **Worktrees...**: list, add, lock and remove worktrees.
+- **Check for Updates**: look for a newer release now.
+- **Quit**: close git-graph-tui (same as `q`).
 
 When the pane is hidden, the same menu is the `[...]` button in the toolbar.

@@ -547,3 +547,17 @@ fn a_failed_push_shows_git_s_error_in_a_dialog() {
     app.wait_gone("Show Git Output");
     app.wait_for("first commit");
 }
+
+#[test]
+fn quit_from_the_repository_menu() {
+    let repo = Repo::new();
+    let app = App::launch(&repo);
+    app.click_on_row("SOURCE CONTROL", "…");
+    app.wait_for("Check for Updates");
+    app.click("Quit", MouseButton::Left);
+    app.session
+        .execute(Operation::WaitExit {
+            timeout_ms: Some(WAIT_MS),
+        })
+        .expect("git-graph-tui exits from the menu's Quit");
+}
