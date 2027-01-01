@@ -10,10 +10,10 @@
       "packages/*"
     ],
     "catalog": {
-      "@astrojs/starlight": "^0.43.2",
-      "astro": "^7.5.0",
+      "@astrojs/starlight": "^0.43.4",
+      "astro": "^7.5.8",
       "sharp": "^0.35.6",
-      "wrangler": "^4.173.1"
+      "wrangler": "^4.177.0"
     }
   },
   "scripts": {
@@ -26,6 +26,6 @@
     "deploy:docs": "turbo run deploy --filter=docs"
   },
   "devDependencies": {
-    "turbo": "^2.11.14"
+    "turbo": "^2.11.19"
   }
 }
